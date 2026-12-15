@@ -1,5 +1,6 @@
 pub mod backend;
 pub mod cgroup;
+pub mod clock_sync;
 pub mod firecracker;
 pub mod gpu_pool;
 pub mod rate_limiter;
@@ -11,6 +12,7 @@ pub mod vsock;
 
 pub use backend::{AppleVzBackend, LinuxFirecrackerBackend, VzCommand, VzReactor};
 pub use cgroup::CgroupController;
+pub use clock_sync::{sync_guest_clock, ClockSyncReport, GuestClockLease};
 pub use firecracker::{FirecrackerClient, FirecrackerProcess, MicroVmInstance};
 pub use gpu_pool::{GpuBinding, GpuDevice, GpuPoolError, GpuPoolManager};
 pub use rate_limiter::{RateLimiterConfig, TokenBucket};
