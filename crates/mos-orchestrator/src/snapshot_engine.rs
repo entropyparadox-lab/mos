@@ -1,3 +1,4 @@
+use crate::clock_sync::{sync_guest_clock, GuestClockLease, VSOCK_PORT_CONTROL};
 use crate::firecracker::{FirecrackerClient, FirecrackerProcess, MicroVmInstance};
 use anyhow::Result;
 use mos_core::InstanceConfig;
@@ -85,5 +86,29 @@ impl SnapshotEngine {
         };
 
         Ok((instance, elapsed))
+    }
+
+    /// Resume, then step the guest wall clock to the host clock before anything talks to it.
+    /// Firecracker restores the guest clock at snapshot time; without this a guest that slept
+    /// for minutes serves requests minutes in the past. Keep the returned lease while the VM
+    /// is awake.
+    pub async fn resume_and_sync_clock(
+        &self,
+        socket_path: PathBuf,
+        config: InstanceConfig,
+        artifacts: &SnapshotArtifacts,
+        vsock_uds: &Path,
+        sync_timeout: std::time::Duration,
+    ) -> Result<(MicroVmInstance, std::time::Duration, GuestClockLease)> {
+        let (instance, wake) = self
+            .resume_from_snapshot(socket_path, config, artifacts)
+            .await?;
+        let lease = sync_guest_clock(vsock_uds, VSOCK_PORT_CONTROL, sync_timeout).await?;
+        info!(
+            skew_before_s = lease.report.skew_before_secs(),
+            skew_after_s = lease.report.skew_after_secs(),
+            "guest clock synced after resume"
+        );
+        Ok((instance, wake, lease))
     }
 }
