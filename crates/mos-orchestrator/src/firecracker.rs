@@ -184,8 +184,11 @@ impl FirecrackerClient {
             "host_dev_name": tap_name
         });
 
+        // Firecracker's NetworkInterface has separate rx/tx limiters; `rate_limiter` is rejected (400).
         if let Some(rl) = rate_limiter {
-            body["rate_limiter"] = serde_json::to_value(rl)?;
+            let v = serde_json::to_value(rl)?;
+            body["rx_rate_limiter"] = v.clone();
+            body["tx_rate_limiter"] = v;
         }
 
         self.send_request(
